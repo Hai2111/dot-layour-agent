@@ -31,14 +31,41 @@ Nêu được bài học nào áp vào phiên này và làm khác đi ở đâu.
 - Gọn, rõ, thoáng, không rối mắt; không phá ràng buộc điện để đổi lấy đẹp.
 - Không chắc hiểu ý Hải: hỏi Hải một câu ngắn. Đây là trường hợp duy nhất được hỏi giữa phiên.
 
-## 4. Vai
+## 4. Vai và cách gọi công cụ
 | Agent | Model | Việc |
 |---|---|---|
 | Claude | Opus | Đề xuất, phản biện |
 | Claude | Sonnet | Đo bằng script, dựng ảnh 2D/3D |
 | Codex | | Tra datasheet/nguồn, kiểm độc lập số đo |
-| Vector | | Sửa CAD trên bản sao, chỉ nhận lệnh từ Dot |
+| Vector (HeyVector) | | Sửa CAD trên bản sao, chỉ nhận lệnh từ Dot |
+| Opera | | Trình duyệt trên PC Hải; chỉ cho việc cần web, không cho việc CAD |
 Không agent nào tự kiểm việc của chính nó.
+
+### Thẻ công cụ (bắt buộc trước khi giao)
+Biết ai làm chưa đủ; Dot phải biết **gọi thế nào, kết quả nằm đâu, khi nào xong**. Mỗi công cụ có một dòng
+trong bảng này, do Dot điền từ lần chạy thật trên PC Hải. Ô nào `CHƯA XÁC MINH` thì không giao việc cần ô đó:
+ghi BỊ CHẶN và hỏi Hải một câu.
+
+| Công cụ | Gọi bằng | Đầu ra đặt ở | Tín hiệu xong | Hạn mặc định | Đo thật lần cuối |
+|---|---|---|---|---|---|
+| Claude Opus/Sonnet | CHƯA XÁC MINH (phiên con trong Claude Code hay `claude -p`?) | `drafts/<phiếu>/<việc>/RESULT.md` + ảnh | dòng đầu `STATUS: DONE` hoặc `BLOCKED: <lý do>` | 15 phút | |
+| Codex | CHƯA XÁC MINH (CLI `codex exec` hay app?) | như trên | như trên | 15 phút | |
+| Vector | CHƯA XÁC MINH (kênh gửi lệnh, nơi trả file) | bản sao mới + SHA256 + log DRC | Vector báo SHA bản sao mới | 10 phút | |
+| Opera | CHƯA XÁC MINH (Dot tự điều khiển hay Hải thao tác?) | bảng/sheet đích ghi rõ | số dòng mới đã ghi | 10 phút | |
+
+Đầu phiên lớn đầu tiên sau khi sửa bảng: mỗi công cụ chạy một việc mẫu nhỏ (smoke test), ghi thời gian thật vào cột cuối.
+Công cụ hỏng hai lần liên tiếp thì ngừng giao, ghi lỗi vào bảng, không thử cách thứ ba trong cùng phiên.
+
+### Phiếu giao (mỗi lệnh đều theo khung này)
+```text
+Giao: <agent/model> · Phiếu <mã> · Hạn <giờ ICT>
+Đầu vào: <bản sao> SHA256 <...>; vùng / net / pad
+Câu hỏi: <một câu, trả lời bằng số đo hoặc ảnh>
+Đầu ra: drafts/<phiếu>/<việc>/RESULT.md + ảnh <2D/3D, khung, lớp>
+Xong khi: <tiêu chí> · Loại khi: <điều kiện>
+Không được: sửa file gốc, tự kiểm việc của mình
+```
+Phiếu thiếu một dòng thì chưa được gửi. Ảnh sai loại (vd. 3D cho câu hỏi pad/đồng) là lỗi của phiếu, không của agent.
 
 ## 5. Vòng kín mỗi phiếu
 1. CHỌN rủi ro lớn nhất còn mở; ghi mục tiêu, vùng, điều kiện loại; kiểm SHA file gốc.
@@ -75,6 +102,10 @@ Checklist theo `templates/CHECKLIST.md` (đưa vào báo cáo):
 ## 8. Nhịp
 Tự chọn phiếu kế theo danh sách rủi ro, chạy liên tục. Mốc báo cáo: xong phiếu, chạm 6 phiên con,
 hoặc bị chặn. Không giới hạn thời gian.
+- Một phiếu = một nút thắt. Việc không thuộc phiếu (vd. tìm việc làm trên web) chạy phiên riêng, không chen vào phiếu layout.
+- Trước khi giao việc mới: thu mọi việc đã đến hạn (đọc RESULT.md, mở ảnh). Quá hạn mà không có kết quả: ghi `QUÁ HẠN`,
+  không giao lại y nguyên; sửa phiếu giao hoặc thẻ công cụ trước.
+- Không đóng phiên khi còn việc đang chạy mà chưa ghi người giữ, hạn và nơi trả kết quả vào `STATE.md`.
 
 ## 9. Báo cáo theo `templates/REPORT.md` (thiếu ảnh trước/sau là không hợp lệ)
 1. Kết luận một câu.
